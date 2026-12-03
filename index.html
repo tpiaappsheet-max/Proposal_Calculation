@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MVVNL Distribution Engineering & Habitation Cost Optimizer Suite</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    input[type="number"], input[type="text"], select {
+      border: 1px solid #cbd5e1;
+      border-radius: 0.375rem;
+      padding: 0.38rem 0.55rem;
+      font-size: 0.85rem;
+      width: 100%;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="number"]:focus, input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: #1e40af;
+      box-shadow: 0 0 0 2px rgba(30, 64, 175, 0.15);
+    }
+    input[readonly] { background-color: #f8fafc; color: #475569; }
+    label { font-size: 0.75rem; font-weight: 600; color: #334155; display: block; margin-bottom: 0.2rem; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.6rem; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .section-title { font-size: 0.9rem; font-weight: 700; color: #1e3a8a; border-bottom: 2px solid #1e3a8a; padding-bottom: 0.3rem; margin-bottom: 0.75rem; }
+    .tab-btn {
+      padding: 0.6rem 1.15rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 0.5rem;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background-color: #ffffff;
+      color: #1e3a8a;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    }
+    .tab-btn.inactive {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #dbeafe;
+    }
+    .tab-btn.inactive:hover {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+    @media print {
+      body { background: #fff; font-size: 11px; }
+      .no-print { display: none !important; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      .max-w-7xl { max-width: 100% !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="p-3 md:p-6">
+  <div class="max-w-7xl mx-auto space-y-5">
+
+    <!-- Unified Top Header & Tab Navigation -->
+    <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-blue-900 text-white rounded-xl p-5 shadow-md">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-blue-300 font-semibold">Power Distribution Engineering &amp; Techno-Commercial Suite</div>
+          <h1 class="text-xl md:text-2xl font-bold mt-0.5">Habitation Cost Re-Assessment &amp; Hybrid AB Cable Calculator</h1>
+          <p class="text-xs md:text-sm text-blue-100 mt-1">Strict Under-Cap Proposal Generator (Configurable DTR kVA, HH-Only Auto-Design or Survey Re-Assessment) &amp; Hybrid 3-Ph / 1-Ph Circuit Length Sizing</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="tabBtnOpt" onclick="switchMainTab('opt')" class="tab-btn active">
+            1. Habitation Cost &amp; Infra Optimizer
+          </button>
+          <button id="tabBtnCable" onclick="switchMainTab('cable')" class="tab-btn inactive">
+            2. Hybrid 3-Ph / 1-Ph Cable Calculator
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold rounded-lg shadow transition ml-1">
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: HABITATION COST & INFRASTRUCTURE RE-ASSESSMENT OPTIMIZER       -->
+    <!-- ===================================================================== -->
+    <div id="tabPanelOpt" class="space-y-5">
+
+      <!-- Mode & Rate Toolbar -->
+      <div class="card p-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wide">Input Mode:</span>
+          <button id="modeBtnReassess" onclick="setPlanningMode('reassess')" class="px-3 py-1.5 bg-blue-900 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+            Re-Assess User Proposal (HT, DT, LT)
+          </button>
+          <button id="modeBtnHhOnly" onclick="setPlanningMode('hh_only')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 transition">
+            HH-Only Mode (Auto-Generate Under Cap)
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="resetDefaultRates()" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-900 text-xs font-semibold rounded border border-blue-200 transition">Reset Default Rates</button>
+          <button onclick="exportHabCSV()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded transition">Export CSV</button>
+        </div>
+      </div>
+
+      <!-- 3-Column Input Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Card 1: Habitation Profile, DTR Capacity & Target Cost Cap -->
+        <div class="card p-4">
+          <div class="section-title">1. Habitation Profile, DTR Rating &amp; Cost Cap</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="optHabName">Habitation / Village Name</label>
+              <input type="text" id="optHabName" value="Habitation Proposal" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="optDtrKva">DTR Capacity (kVA)</label>
+              <select id="optDtrKva" onchange="onOptDtrKvaChange()">
+                <option value="10">10 kVA DTR</option>
+                <option value="16">16 kVA DTR</option>
+                <option value="25" selected>25 kVA DTR</option>
+                <option value="63">63 kVA DTR</option>
+                <option value="100">100 kVA DTR</option>
+                <option value="custom">Custom kVA</option>
+              </select>
+            </div>
+            <div id="customKvaWrap" class="hidden">
+              <label for="optCustomKva">Custom DTR Rating (kVA)</label>
+              <input type="number" id="optCustomKva" value="40" min="5" step="1" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="optHH">Households (X HH)</label>
+              <input type="number" id="optHH" value="22" min="1" step="1" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="optTargetCap">Target Cost Cap (₹ / HH)</label>
+              <input type="number" id="optTargetCap" value="40000" min="1000" step="500" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="optDtrLoadRule">DTR Loading &amp; Diversity</label>
+              <select id="optDtrLoadRule" onchange="runHabOptimizer()">
+                <option value="80_1.5" selected>80% Safe Load, DF = 1.5</option>
+                <option value="100_1.5">100% Rating, DF = 1.5</option>
+                <option value="80_1.0">80% Safe Load, DF = 1.0</option>
+              </select>
+            </div>
+            <div>
+              <label for="optTempLimit">UDL Temp Limit (°C)</label>
+              <select id="optTempLimit" onchange="runHabOptimizer()">
+                <option value="0.3086" selected>90°C XLPE (0.3086 km/circ)</option>
+                <option value="0.3500">50°C Summer (0.3500 km/circ)</option>
+              </select>
+            </div>
+            <div>
+              <label for="optBackboneFloor">Initial 3-Ph Backbone Floor</label>
+              <select id="optBackboneFloor" onchange="runHabOptimizer()">
+                <option value="0.30" selected>30% (Relaxed if > Cap)</option>
+                <option value="0.00">0% (Full 1-Ph Allowed)</option>
+              </select>
+            </div>
+            <div>
+              <label for="optStrictCap">Strict Cap Enforcement</label>
+              <select id="optStrictCap" onchange="runHabOptimizer()">
+                <option value="strict" selected>Strict (Must Stay ≤ Cap)</option>
+                <option value="preserve_route">Preserve Full LT Route</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-2.5 p-2 rounded bg-blue-50 border border-blue-200 text-xs flex justify-between">
+            <span class="font-semibold text-blue-950">DTR Safe Household Capacity:</span>
+            <span class="mono font-bold text-blue-900" id="optDtrCapDisplay">24 HH / DTR (25 kVA @ 80%, DF 1.5)</span>
+          </div>
+        </div>
+
+        <!-- Card 2: User-Proposed Item Quantities -->
+        <div class="card p-4" id="proposedInputsCard">
+          <div class="flex items-center justify-between mb-2 border-b-2 border-blue-900 pb-1">
+            <span class="text-sm font-bold text-blue-900" id="card2Title">2. User-Proposed Quantities (Survey / DPR)</span>
+            <span id="hhOnlyBadge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded">HH-Only Auto Mode</span>
+          </div>
+          <div id="hhOnlyNotice" class="hidden mb-2.5 p-2 rounded bg-blue-50 border border-blue-200 text-xs text-blue-950">
+            <strong>HH-Only Mode Active:</strong> Enter only <strong>Households (X HH)</strong>, <strong>DTR Capacity (kVA)</strong>, and <strong>Target Cost Cap</strong>. The system automatically synthesizes optimal DTR, 11 kV HT, LT 1-Ph, and LT 3-Ph quantities strictly below your cap.
+          </div>
+          <div class="grid grid-cols-2 gap-3" id="proposedInputsGrid">
+            <div>
+              <label for="propDtr" id="propDtrLabel">25 kVA DTR (Nos.)</label>
+              <input type="number" id="propDtr" value="2" min="0" step="1" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="prop11kV">11 kV HT Line (km)</label>
+              <input type="number" id="prop11kV" value="0.50" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="prop1Ph">LT 1-Phase Line (km)</label>
+              <input type="number" id="prop1Ph" value="0.25" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="prop3Ph">LT 3-Phase Line (km)</label>
+              <input type="number" id="prop3Ph" value="0.65" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="propSvcMeters">Service Cable per HH (m)</label>
+              <input type="number" id="propSvcMeters" value="25" min="0" step="1" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="opt11kVReplMode">Removed 11 kV Replacement</label>
+              <select id="opt11kVReplMode" onchange="runHabOptimizer()">
+                <option value="1ph" selected>100% 1-Ph LT</option>
+                <option value="hybrid">50:50 Hybrid (3-Ph + 1-Ph)</option>
+                <option value="none">No Extra LT Needed (0 km)</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-3 p-2.5 rounded bg-slate-50 border border-slate-200 text-xs flex justify-between">
+            <span class="font-semibold text-slate-600" id="routeSummaryLabel">Final Recommended LT Route:</span>
+            <span class="mono font-bold text-slate-900" id="optTotalLtDisplay">0.900 km (0.250 1-Ph + 0.650 3-Ph)</span>
+          </div>
+        </div>
+
+        <!-- Card 3: Editable Unit Rates (in ₹ Lakh) -->
+        <div class="card p-4">
+          <div class="section-title">3. Editable Unit Rates (in ₹ Lakh)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="rateDtr" id="rateDtrLabel">25 kVA DTR (₹ Lakh / No.)</label>
+              <input type="number" id="rateDtr" value="2.00" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="rate11kV">11 kV HT Line (₹ Lakh / km)</label>
+              <input type="number" id="rate11kV" value="3.60" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="rate1Ph">LT 1-Phase Line (₹ Lakh / km)</label>
+              <input type="number" id="rate1Ph" value="3.28" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="rate3Ph">LT 3-Phase Line (₹ Lakh / km)</label>
+              <input type="number" id="rate3Ph" value="5.51" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label for="rateSvc">Service Cable (₹ Lakh / km)</label>
+              <input type="number" id="rateSvc" value="0.95" min="0" step="0.01" oninput="runHabOptimizer()" />
+            </div>
+            <div>
+              <label>Service Cost / HH (₹)</label>
+              <input type="text" id="rateSvcPerHhDisplay" value="₹2,375 / HH" readonly class="mono font-semibold" />
+            </div>
+          </div>
+          <div id="optStatusBanner" class="mt-3 text-xs px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold">
+            Ready — enter HH or proposed quantities above.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- KPI Summary Strip -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="card p-3.5 border-l-4 border-l-slate-700">
+          <div class="text-xs text-slate-500 font-semibold" id="kpiInitTitle">Initial Proposed Cost</div>
+          <div class="text-lg font-bold text-slate-900 mono mt-0.5" id="kpiInitCost">₹8.73 Lakh</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiInitAvg">₹39,682 / HH</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-emerald-600">
+          <div class="text-xs text-slate-500 font-semibold">Final Recommended Cost</div>
+          <div class="text-lg font-bold text-emerald-800 mono mt-0.5" id="kpiFinalCost">₹6.19 Lakh</div>
+          <div class="text-xs text-emerald-700 font-semibold mt-0.5" id="kpiFinalAvg">₹28,136 / HH</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-blue-700">
+          <div class="text-xs text-slate-500 font-semibold">Target Cap Budget</div>
+          <div class="text-lg font-bold text-blue-900 mono mt-0.5" id="kpiTargetBudget">₹8.80 Lakh</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiCapPerHh">Cap: ₹40,000 / HH</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-indigo-600">
+          <div class="text-xs text-slate-500 font-semibold" id="kpiSavingTitle">Net Cost Reduction</div>
+          <div class="text-lg font-bold text-indigo-900 mono mt-0.5" id="kpiNetSaving">₹2.54 Lakh</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiHeadroom">Headroom: +₹2.61 Lakh</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-amber-600">
+          <div class="text-xs text-slate-500 font-semibold">Technical Bounds Check</div>
+          <div class="text-sm font-bold text-amber-900 mono mt-1" id="kpiTechCheck">22 HH/DTR | 3 Circuits</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiUdlCap">UDL 1-Ph Cap: 0.926 km</div>
+        </div>
+      </div>
+
+      <!-- Comparison Table: Item-by-Item Re-Assessment Comparison (Proposed vs. Final Recommended) -->
+      <div class="card p-4">
+        <div class="section-title">4. Item-by-Item Re-Assessment Comparison (Proposed vs. Final Recommended)</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-blue-950 text-white">
+                <th class="p-2.5 text-left">Item / Component</th>
+                <th class="p-2.5 text-center">Unit</th>
+                <th class="p-2.5 text-right">Unit Rate (₹ L)</th>
+                <th class="p-2.5 text-right" id="thInitQty">Proposed Qty</th>
+                <th class="p-2.5 text-right" id="thInitCost">Proposed Cost (₹ L)</th>
+                <th class="p-2.5 text-right bg-emerald-900">Final Recommended Qty</th>
+                <th class="p-2.5 text-right bg-emerald-900">Final Cost (₹ L)</th>
+                <th class="p-2.5 text-right">Variance (₹ L)</th>
+                <th class="p-2.5 text-left">Strict Optimization Action Taken</th>
+              </tr>
+            </thead>
+            <tbody id="optComparisonBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step-by-Step Optimization Audit Log -->
+      <div class="card p-4">
+        <div class="section-title">5. Engineering Optimization Audit &amp; Technical Verification</div>
+        <div id="optAuditLog" class="space-y-2 text-xs text-slate-700"></div>
+      </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: HYBRID 3-PHASE TRUNK & 1-PHASE SPUR AB CABLE CALCULATOR (LOH)  -->
+    <!-- ===================================================================== -->
+    <div id="tabPanelCable" class="space-y-5 hidden">
+
+      <!-- Quick DTR Presets for Cable Calculator -->
+      <div class="card p-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="text-xs font-bold text-slate-700">
+          LT Distribution Engineering Design Tool (IS 8130 / IS 14255) — Quick DTR Topologies:
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="applyQuickPreset(25)" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg transition">25 kVA Preset</button>
+          <button onclick="applyQuickPreset(63)" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg transition">63 kVA Preset</button>
+          <button onclick="applyQuickPreset(100)" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-semibold rounded-lg transition">100 kVA Preset</button>
+        </div>
+      </div>
+
+      <!-- INPUT CONFIGURATION GRID -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Panel 1: DTR & System Parameters -->
+        <div class="card p-4">
+          <div class="section-title">1. DTR &amp; System Parameters</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="dtrKva">DTR Rating (kVA)</label>
+              <input type="number" id="dtrKva" value="100" min="5" step="1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="voltagePreset">Voltage Ratio (HT / LT)</label>
+              <select id="voltagePreset" onchange="onVoltagePresetChange()">
+                <option value="433" selected>11 / 0.433 kV (250 V L-N)</option>
+                <option value="415">11 / 0.415 kV (240 V L-N)</option>
+                <option value="400">11 / 0.400 kV (230.9 V L-N)</option>
+                <option value="398.37">Nominal 230 V L-N (398.4 V)</option>
+                <option value="custom">Custom LT L-L Voltage</option>
+              </select>
+            </div>
+            <div>
+              <label for="vll">LT Line-to-Line Voltage (V)</label>
+              <input type="number" id="vll" value="433" min="100" step="0.1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="vln">LT Line-to-Neutral (V = V_LL/√3)</label>
+              <input type="number" id="vln" value="250.0" readonly class="bg-slate-100 text-slate-600 font-semibold" />
+            </div>
+            <div>
+              <label for="loadingPct">Safe DTR Loading (%)</label>
+              <input type="number" id="loadingPct" value="80" min="10" max="120" step="1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="pf">Power Factor (cos φ)</label>
+              <input type="number" id="pf" value="0.85" min="0.5" max="1.0" step="0.01" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="maxDropPct">Max Permissible Drop (%)</label>
+              <input type="number" id="maxDropPct" value="6.0" min="1" max="15" step="0.5" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="opTemp">Conductor Temp (°C)</label>
+              <select id="opTemp" onchange="calculateAll()">
+                <option value="10">10°C (Cold Winter)</option>
+                <option value="20">20°C (IS Reference)</option>
+                <option value="40">40°C (Ambient Reference)</option>
+                <option value="50">50°C (Hot Summer Ambient)</option>
+                <option value="90" selected>90°C (Max XLPE Limit)</option>
+              </select>
+            </div>
+            <div>
+              <label for="hhKw">Avg. Load per Connection (kW)</label>
+              <input type="number" id="hhKw" value="1.0" min="0.1" step="0.1" oninput="calculateAll()" />
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label for="df1">DF 1</label>
+                <input type="number" id="df1" value="1.0" min="1.0" step="0.1" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label for="df2">DF 2</label>
+                <input type="number" id="df2" value="1.5" min="1.0" step="0.1" oninput="calculateAll()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 2: 3-Phase & 1-Phase Cable Specifications -->
+        <div class="card p-4">
+          <div class="section-title">2. Cable Specifications (IS 8130 / IS 14255)</div>
+          <div class="mb-3 pb-3 border-b border-slate-200">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-blue-900">A. 3-Phase Trunk AB Cable</span>
+              <select id="cable3phPreset" onchange="onCable3phChange()" class="!w-auto text-xs py-1">
+                <option value="3x50+1x35+1x16" selected>3×50+1×35+1×16 sq.mm (130 A)</option>
+                <option value="3x35+1x25+1x16">3×35+1×25+1×16 sq.mm (105 A)</option>
+                <option value="3x70+1x50+1x16">3×70+1×50+1×16 sq.mm (160 A)</option>
+                <option value="3x95+1x70+1x16">3×95+1×70+1×16 sq.mm (195 A)</option>
+                <option value="custom">Custom 3-Ph Cable</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label>R_ph @20°C</label>
+                <input type="number" id="r3ph20" value="0.641" step="0.001" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>R_neu @20°C</label>
+                <input type="number" id="rn3ph20" value="0.994" step="0.001" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>X_core (Ω/km)</label>
+                <input type="number" id="x3ph" value="0.09" step="0.005" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>Ampacity (A)</label>
+                <input type="number" id="amp3ph" value="130" step="1" oninput="calculateAll()" />
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-2">
+              <div>
+                <label>R_SL @20°C (1×16)</label>
+                <input type="number" id="rsl20" value="1.910" step="0.001" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>SL Load / Trunk (kW)</label>
+                <input type="number" id="slKw" value="2.0" min="0" step="0.5" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>α_Al / α_AAAC</label>
+                <input type="text" value="0.00403 / 0.0036" readonly class="bg-slate-100 text-slate-600 text-xs px-2 py-1.5 rounded border border-slate-300" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-teal-800">B. 1-Phase Spur AB Cable</span>
+              <select id="cable1phPreset" onchange="onCable1phChange()" class="!w-auto text-xs py-1">
+                <option value="1x16+1x25" selected>1×16+1×25 sq.mm (84 A)</option>
+                <option value="1x25+1x25">1×25+1×25 sq.mm (105 A)</option>
+                <option value="1x35+1x25">1×35+1×25 sq.mm (125 A)</option>
+                <option value="custom">Custom 1-Ph Cable</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <div>
+                <label>R_ph @20°C</label>
+                <input type="number" id="r1ph20" value="1.910" step="0.001" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>R_neu @20°C</label>
+                <input type="number" id="rn1ph20" value="1.380" step="0.001" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>X_core (Ω/km)</label>
+                <input type="number" id="x1ph" value="0.09" step="0.005" oninput="calculateAll()" />
+              </div>
+              <div>
+                <label>Ampacity (A)</label>
+                <input type="number" id="amp1ph" value="84" step="1" oninput="calculateAll()" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Circuit Topology & Load/Voltage Split -->
+        <div class="card p-4">
+          <div class="section-title">3. Circuit Branching &amp; Load Allocation</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="num3phTrunks">No. of 3-Ph Trunks from DTR</label>
+              <input type="number" id="num3phTrunks" value="2" min="0" max="6" step="1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="num1phDirect">Direct 1-Ph Circuits from DTR</label>
+              <input type="number" id="num1phDirect" value="0" min="0" max="12" step="1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="direct1phSharePct">DTR Load on Direct 1-Ph (%)</label>
+              <input type="number" id="direct1phSharePct" value="0" min="0" max="100" step="5" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="trunkShareDisplay">DTR Load on 3-Ph Trunks (%)</label>
+              <input type="number" id="trunkShareDisplay" value="100" readonly class="bg-slate-100 text-slate-600 font-semibold" />
+            </div>
+            <div>
+              <label for="spursPerTrunk">1-Ph Spurs per 3-Ph Trunk</label>
+              <input type="number" id="spursPerTrunk" value="3" min="0" max="12" step="1" oninput="calculateAll()" />
+            </div>
+            <div>
+              <label for="trunkDropSplitPct">3-Ph Trunk Drop Share (% of ΔV)</label>
+              <select id="trunkDropSplitPct" onchange="calculateAll()">
+                <option value="33.3333" selected>33.3% Trunk / 66.7% Spur (2% + 4%)</option>
+                <option value="50">50.0% Trunk / 50.0% Spur (3% + 3%)</option>
+                <option value="66.6667">66.7% Trunk / 33.3% Spur (4% + 2%)</option>
+                <option value="100">100% Trunk Only (No 1-Ph Spurs)</option>
+              </select>
+            </div>
+            <div>
+              <label for="trunkLoadModel">3-Ph Trunk Load Model</label>
+              <select id="trunkLoadModel" onchange="calculateAll()">
+                <option value="lumped" selected>Lumped at Trunk Node (Conservative)</option>
+                <option value="udl">Uniformly Distributed (UDL)</option>
+              </select>
+            </div>
+            <div>
+              <label for="spurLoadModel">1-Ph Spur Load Model</label>
+              <select id="spurLoadModel" onchange="calculateAll()">
+                <option value="udl" selected>Uniformly Distributed (UDL)</option>
+                <option value="lumped">Lumped at Tail End</option>
+              </select>
+            </div>
+          </div>
+          <div id="validationAlert" class="mt-2.5 text-xs px-2.5 py-1.5 rounded bg-blue-50 text-blue-900 border border-blue-200">
+            Configure parameters above; all tables &amp; circuit lengths update live.
+          </div>
+        </div>
+
+      </div>
+
+      <!-- KPI SUMMARY CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="card p-3.5 border-l-4 border-l-blue-800">
+          <div class="text-xs text-slate-500 font-semibold">Effective DTR Load</div>
+          <div class="text-lg font-bold text-slate-900 mono mt-0.5" id="kpiKvaKw">80.0 kVA / 68.0 kW</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiPerPhaseKva">26.67 kVA (22.67 kW) / ph</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-indigo-600">
+          <div class="text-xs text-slate-500 font-semibold">Total DTR Phase Current</div>
+          <div class="text-lg font-bold text-indigo-900 mono mt-0.5" id="kpiIph">106.67 A / ph</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiAmpUtil">82.1% of 130 A trunk limit</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-emerald-600">
+          <div class="text-xs text-slate-500 font-semibold">Total Connections (DF1 / DF2)</div>
+          <div class="text-lg font-bold text-emerald-800 mono mt-0.5" id="kpiTotalHH">68 / 102 HH</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiPerPhaseHH">22 / 34 HH per phase</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-amber-600">
+          <div class="text-xs text-slate-500 font-semibold">Effective Impedances (Z_eff)</div>
+          <div class="text-lg font-bold text-amber-800 mono mt-0.5" id="kpiZeff">0.7460 / 3.6449 Ω/km</div>
+          <div class="text-xs text-slate-500 mt-0.5">3-Ph Main / 1-Ph Loop @ Temp</div>
+        </div>
+        <div class="card p-3.5 border-l-4 border-l-purple-700">
+          <div class="text-xs text-slate-500 font-semibold">Max Radial Reach (Trunk+Spur)</div>
+          <div class="text-lg font-bold text-purple-900 mono mt-0.5" id="kpiMaxReach">228.6 m</div>
+          <div class="text-xs text-slate-500 mt-0.5" id="kpiTotalCable">Total: 251.3 m 3-Ph + 617.3 m 1-Ph</div>
+        </div>
+      </div>
+
+      <!-- SECTION A: IMPEDANCE & VOLTAGE DROP STEP-BY-STEP -->
+      <div class="card p-4">
+        <div class="section-title">4. Impedance &amp; Voltage Drop Basis at Selected Operating Temperature</div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-2 text-left">Circuit Type</th>
+                <th class="p-2 text-center">R_ph @ T (Ω/km)</th>
+                <th class="p-2 text-center">R_neu @ T (Ω/km)</th>
+                <th class="p-2 text-center">R_loop @ T (Ω/km)</th>
+                <th class="p-2 text-center">X_eff (Ω/km)</th>
+                <th class="p-2 text-center">Z_eff @ PF (Ω/km)</th>
+                <th class="p-2 text-center">Permissible ΔV_LN</th>
+                <th class="p-2 text-center">Thermal Rating</th>
+              </tr>
+            </thead>
+            <tbody id="impedanceTableBody" class="divide-y divide-slate-200 mono"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION B: CIRCUIT-BY-CIRCUIT SCHEDULE -->
+      <div class="card p-4">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-2">
+          <div class="section-title !mb-0 !border-b-0">5. Complete Circuit-by-Circuit Schedule (Phase Balance, Connections &amp; Permissible Cable Lengths)</div>
+          <span class="text-xs text-slate-500">All 1-phase circuits auto-rotated across R, Y, B phases for minimum neutral current</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-blue-950 text-white">
+                <th class="p-2 text-left">Circuit ID &amp; Role</th>
+                <th class="p-2 text-center">Cable Spec</th>
+                <th class="p-2 text-center">Phase(s)</th>
+                <th class="p-2 text-center">Design Current (A)</th>
+                <th class="p-2 text-center">Thermal Check</th>
+                <th class="p-2 text-center">Diversified Load (kW)</th>
+                <th class="p-2 text-center">Connections (DF1 / DF2)</th>
+                <th class="p-2 text-center">Allocated ΔV_LN (V)</th>
+                <th class="p-2 text-center">Max Length (Lumped)</th>
+                <th class="p-2 text-center">Max Length (UDL)</th>
+                <th class="p-2 text-center bg-blue-900">Design Length (Selected Model)</th>
+              </tr>
+            </thead>
+            <tbody id="circuitScheduleBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION C: TOTAL BILL OF QUANTITIES & TEMP SENSITIVITY -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <div class="section-title">6. Total Cable Utilization &amp; Network Reach Summary</div>
+          <div id="networkSummaryBox" class="space-y-2 text-xs text-slate-700"></div>
+        </div>
+
+        <div class="card p-4">
+          <div class="section-title">7. Temperature Sensitivity Across 10°C – 90°C (Selected Topology)</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-800 text-white">
+                  <th class="p-2 text-left">Temperature</th>
+                  <th class="p-2 text-center">Z_eff,3ph (Ω/km)</th>
+                  <th class="p-2 text-center">Z_eff,1ph (Ω/km)</th>
+                  <th class="p-2 text-center">Each 3-Ph Trunk</th>
+                  <th class="p-2 text-center">Each 1-Ph Spur</th>
+                  <th class="p-2 text-center">Max Radial Reach</th>
+                </tr>
+              </thead>
+              <tbody id="tempSensitivityBody" class="divide-y divide-slate-200 mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // TAB SWITCHER
+    // =========================================================================
+    function switchMainTab(tab) {
+      const btnOpt = document.getElementById('tabBtnOpt');
+      const btnCable = document.getElementById('tabBtnCable');
+      const panelOpt = document.getElementById('tabPanelOpt');
+      const panelCable = document.getElementById('tabPanelCable');
+
+      if (tab === 'opt') {
+        btnOpt.className = 'tab-btn active';
+        btnCable.className = 'tab-btn inactive';
+        panelOpt.classList.remove('hidden');
+        panelCable.classList.add('hidden');
+      } else {
+        btnOpt.className = 'tab-btn inactive';
+        btnCable.className = 'tab-btn active';
+        panelOpt.classList.add('hidden');
+        panelCable.classList.remove('hidden');
+        calculateAll();
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: HABITATION COST & INFRASTRUCTURE RE-ASSESSMENT LOGIC
+    // =========================================================================
+    let planningMode = 'reassess'; // 'reassess' | 'hh_only'
+    let latestOptExport = {};
+
+    const DEFAULT_DTR_RATES_L = {
+      10: 1.45,
+      16: 1.70,
+      25: 2.00,
+      63: 2.85,
+      100: 3.65
+    };
+
+    function getSelectedDtrKva() {
+      const sel = document.getElementById('optDtrKva').value;
+      if (sel === 'custom') {
+        return Math.max(5, parseFloat(document.getElementById('optCustomKva').value) || 25);
+      }
+      return parseFloat(sel) || 25;
+    }
+
+    function onOptDtrKvaChange() {
+      const sel = document.getElementById('optDtrKva').value;
+      const customWrap = document.getElementById('customKvaWrap');
+      if (sel === 'custom') {
+        customWrap.classList.remove('hidden');
+      } else {
+        customWrap.classList.add('hidden');
+        const kvaNum = parseFloat(sel);
+        if (DEFAULT_DTR_RATES_L[kvaNum] !== undefined) {
+          document.getElementById('rateDtr').value = DEFAULT_DTR_RATES_L[kvaNum].toFixed(2);
+        }
+      }
+      runHabOptimizer();
+    }
+
+    function setPlanningMode(mode) {
+      planningMode = mode;
+      const btnRe = document.getElementById('modeBtnReassess');
+      const btnHh = document.getElementById('modeBtnHhOnly');
+      const badge = document.getElementById('hhOnlyBadge');
+      const notice = document.getElementById('hhOnlyNotice');
+      const card2Title = document.getElementById('card2Title');
+      const inputIds = ['propDtr', 'prop11kV', 'prop1Ph', 'prop3Ph'];
+
+      if (mode === 'hh_only') {
+        btnHh.className = 'px-3 py-1.5 bg-blue-900 text-white text-xs font-semibold rounded-lg shadow-sm transition';
+        btnRe.className = 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 transition';
+        badge.classList.remove('hidden');
+        notice.classList.remove('hidden');
+        card2Title.textContent = '2. Auto-Sized Baseline (From X HH Only)';
+        inputIds.forEach(id => {
+          document.getElementById(id).readOnly = true;
+        });
+      } else {
+        btnRe.className = 'px-3 py-1.5 bg-blue-900 text-white text-xs font-semibold rounded-lg shadow-sm transition';
+        btnHh.className = 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 transition';
+        badge.classList.add('hidden');
+        notice.classList.add('hidden');
+        card2Title.textContent = '2. User-Proposed Quantities (Survey / DPR)';
+        inputIds.forEach(id => {
+          document.getElementById(id).readOnly = false;
+        });
+      }
+      runHabOptimizer();
+    }
+
+    function resetDefaultRates() {
+      const kva = getSelectedDtrKva();
+      document.getElementById('rateDtr').value = (DEFAULT_DTR_RATES_L[kva] || 2.00).toFixed(2);
+      document.getElementById('rate11kV').value = 3.60;
+      document.getElementById('rate1Ph').value = 3.28;
+      document.getElementById('rate3Ph').value = 5.51;
+      document.getElementById('rateSvc').value = 0.95;
+      runHabOptimizer();
+    }
+
+    function runHabOptimizer() {
+      const habName = document.getElementById('optHabName').value || 'Habitation';
+      const dtrKva = getSelectedDtrKva();
+      const hh = Math.max(1, parseInt(document.getElementById('optHH').value) || 1);
+      const targetCapRs = Math.max(1000, parseFloat(document.getElementById('optTargetCap').value) || 40000);
+      const udlPerCirc = parseFloat(document.getElementById('optTempLimit').value) || 0.3086;
+
+      // Update dynamic labels with selected DTR kVA
+      document.getElementById('propDtrLabel').textContent = `${dtrKva} kVA DTR (Nos.)`;
+      document.getElementById('rateDtrLabel').textContent = `${dtrKva} kVA DTR (₹ Lakh / No.)`;
+
+      // Compute safe HH capacity per DTR from selected kVA, loading %, 0.85 PF, 1.0 kW/HH, and DF
+      const loadRule = document.getElementById('optDtrLoadRule').value;
+      const loadPct = loadRule.startsWith('100') ? 1.0 : 0.80;
+      const dfVal = loadRule.endsWith('1.0') ? 1.0 : 1.5;
+      const pf = 0.85;
+      const maxHhPerDtr = Math.max(1, Math.floor((dtrKva * loadPct * pf * dfVal) / 1.0));
+      const peak100HhPerDtr = Math.max(1, Math.floor((dtrKva * 1.0 * pf * 1.5) / 1.0));
+
+      document.getElementById('optDtrCapDisplay').textContent = `${maxHhPerDtr} HH / DTR (${dtrKva} kVA @ ${(loadPct*100).toFixed(0)}%, DF ${dfVal})`;
+
+      const backboneFloor = parseFloat(document.getElementById('optBackboneFloor').value);
+      const strictCapMode = document.getElementById('optStrictCap').value;
+      const replMode = document.getElementById('opt11kVReplMode').value;
+      const svcMeters = Math.max(0, parseFloat(document.getElementById('propSvcMeters').value) || 25);
+
+      const rDtr = Math.max(0, parseFloat(document.getElementById('rateDtr').value) || 0);
+      const r11kV = Math.max(0, parseFloat(document.getElementById('rate11kV').value) || 0);
+      const r1Ph = Math.max(0, parseFloat(document.getElementById('rate1Ph').value) || 0);
+      const r3Ph = Math.max(0, parseFloat(document.getElementById('rate3Ph').value) || 0);
+      const rSvc = Math.max(0, parseFloat(document.getElementById('rateSvc').value) || 0);
+
+      const svcKmTotal = (hh * svcMeters) / 1000.0;
+      const svcCostPerHhRs = (svcMeters / 1000.0) * rSvc * 100000;
+      document.getElementById('rateSvcPerHhDisplay').value = `₹${svcCostPerHhRs.toLocaleString('en-IN', {maximumFractionDigits: 0})} / HH`;
+
+      const calcCost = (dtr, l11, l1p, l3p) => (dtr * rDtr) + (l11 * r11kV) + (l1p * r1Ph) + (l3p * r3Ph) + (svcKmTotal * rSvc);
+      const targetBudgetL = (hh * targetCapRs) / 100000;
+      const netInfraBudgetL = Math.max(0, targetBudgetL - (svcKmTotal * rSvc));
+
+      const minDtrTech = Math.ceil(hh / maxHhPerDtr);
+      const num1PhCircs = Math.ceil(hh / 8.0);
+      const udlCapKm = num1PhCircs * udlPerCirc;
+
+      let initDtr, init11kV, init1Ph, init3Ph;
+      let finDtr, fin11kV, fin1Ph, fin3Ph;
+      let actDtr = 'Retained as proposed';
+      let act11kV = 'Retained as proposed';
+      let act1Ph = 'Retained as proposed';
+      let act3Ph = 'Retained as proposed';
+      let auditSteps = [];
+
+      if (planningMode === 'hh_only') {
+        const unoptHhPerDtr = Math.max(1, Math.floor(maxHhPerDtr * 0.65));
+        initDtr = Math.max(1, Math.ceil(hh / unoptHhPerDtr));
+        init11kV = +(initDtr * 0.25).toFixed(3);
+        const estLtTotal = +(Math.min(udlCapKm * 1.15, hh * 0.045)).toFixed(3);
+        init1Ph = +(estLtTotal * 0.35).toFixed(3);
+        init3Ph = +(estLtTotal * 0.65).toFixed(3);
+
+        document.getElementById('propDtr').value = initDtr;
+        document.getElementById('prop11kV').value = init11kV.toFixed(3);
+        document.getElementById('prop1Ph').value = init1Ph.toFixed(3);
+        document.getElementById('prop3Ph').value = init3Ph.toFixed(3);
+
+        finDtr = (netInfraBudgetL < rDtr && hh <= 5) ? 0 : minDtrTech;
+        let remBudgetL = Math.max(0, netInfraBudgetL - (finDtr * rDtr));
+
+        const desired11kV = finDtr > 0 ? +(finDtr * 0.20).toFixed(3) : 0;
+        const maxAffordable11kV = r11kV > 0 ? Math.floor(((remBudgetL * 0.35) / r11kV) * 1000) / 1000 : 0;
+        fin11kV = Math.min(desired11kV, maxAffordable11kV);
+        remBudgetL = Math.max(0, remBudgetL - (fin11kV * r11kV));
+
+        const desiredTotalLt = Math.min(udlCapKm, +(hh * 0.042).toFixed(3));
+        if (hh > 16 && backboneFloor > 0 && remBudgetL > desiredTotalLt * r1Ph) {
+          const desired3Ph = +(desiredTotalLt * backboneFloor).toFixed(3);
+          const extraCostFor3Ph = desired3Ph * (r3Ph - r1Ph);
+          if (remBudgetL >= (desiredTotalLt * r1Ph + extraCostFor3Ph)) {
+            fin3Ph = desired3Ph;
+            fin1Ph = +(desiredTotalLt - fin3Ph).toFixed(3);
+          } else {
+            fin3Ph = 0;
+            fin1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
+          }
+        } else {
+          fin3Ph = 0;
+          fin1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
+        }
+
+        actDtr = `Auto-sized to ${finDtr} × ${dtrKva} kVA DTR (${maxHhPerDtr} HH/DTR capacity)`;
+        act11kV = `Auto-sized ${fin11kV.toFixed(3)} km HT spur within cap`;
+        act1Ph = `Auto-sized ${fin1Ph.toFixed(3)} km 1-Ph (UDL cap ${udlCapKm.toFixed(3)} km)`;
+        act3Ph = fin3Ph > 0 ? `Auto-sized ${fin3Ph.toFixed(3)} km 3-Ph backbone` : `0.000 km (1-Ph radial spurs used to stay ≤ Cap)`;
+
+        auditSteps.push(`<strong>HH-Only Auto-Synthesis (${hh} HH, ${dtrKva} kVA DTR):</strong> Target budget = ₹${targetBudgetL.toFixed(2)} Lakh (₹${targetCapRs.toLocaleString('en-IN')}/HH), leaving ₹${netInfraBudgetL.toFixed(2)} Lakh after ₹${(svcKmTotal*rSvc).toFixed(2)} Lakh service cable.`);
+        auditSteps.push(`<strong>Optimal Equipment Sizing:</strong> Allocated ${finDtr} × ${dtrKva} kVA DTR, ${fin11kV.toFixed(3)} km 11 kV HT line, ${fin1Ph.toFixed(3)} km LT 1-Phase, and ${fin3Ph.toFixed(3)} km LT 3-Phase strictly within the ₹${targetCapRs.toLocaleString('en-IN')}/HH ceiling.`);
+      } else {
+        initDtr = Math.max(0, parseInt(document.getElementById('propDtr').value) || 0);
+        init11kV = Math.max(0, parseFloat(document.getElementById('prop11kV').value) || 0);
+        init1Ph = Math.max(0, parseFloat(document.getElementById('prop1Ph').value) || 0);
+        init3Ph = Math.max(0, parseFloat(document.getElementById('prop3Ph').value) || 0);
+
+        finDtr = initDtr;
+        fin11kV = init11kV;
+        fin1Ph = init1Ph;
+        fin3Ph = init3Ph;
+
+        if (finDtr > minDtrTech) {
+          const dtrRemoved = finDtr - minDtrTech;
+          const prop11kVRemoved = finDtr > 0 ? fin11kV * (dtrRemoved / finDtr) : 0;
+          finDtr = minDtrTech;
+          fin11kV = Math.max(0, fin11kV - prop11kVRemoved);
+
+          let add1Ph = 0, add3Ph = 0;
+          if (replMode === '1ph') {
+            add1Ph = prop11kVRemoved;
+          } else if (replMode === 'hybrid') {
+            add1Ph = 0.5 * prop11kVRemoved;
+            add3Ph = 0.5 * prop11kVRemoved;
+          }
+          fin1Ph += add1Ph;
+          fin3Ph += add3Ph;
+
+          actDtr = `Consolidated -${dtrRemoved} DTR (${initDtr} → ${finDtr} @ ${maxHhPerDtr} HH/DTR)`;
+          act11kV = `Reduced -${prop11kVRemoved.toFixed(3)} km (replaced by LT)`;
+          auditSteps.push(`<strong>Pass 1 (DTR Consolidation — ${dtrKva} kVA):</strong> Removed ${dtrRemoved} surplus DTR(s) (${initDtr} → ${finDtr}) using ${maxHhPerDtr} HH/DTR capacity and replaced ${prop11kVRemoved.toFixed(3)} km of 11 kV spur with LT line.`);
+        }
+
+        const min3PhKeep = init3Ph * backboneFloor;
+        const convAvail1 = Math.max(0, fin3Ph - min3PhKeep);
+        const headroom1Ph = Math.max(0, udlCapKm - fin1Ph);
+        const conv1 = Math.min(convAvail1, headroom1Ph);
+        if (conv1 > 0.0001) {
+          fin3Ph -= conv1;
+          fin1Ph += conv1;
+          auditSteps.push(`<strong>Pass 2 (UDL 3-Ph → 1-Ph Conversion):</strong> Converted ${conv1.toFixed(3)} km of 3-phase cable to 1-phase within ${num1PhCircs}-circuit UDL limit (${udlCapKm.toFixed(3)} km).`);
+        }
+
+        let currCost = calcCost(finDtr, fin11kV, fin1Ph, fin3Ph);
+        if (currCost > targetBudgetL && fin3Ph > 0 && r3Ph > r1Ph) {
+          const neededSaving = currCost - targetBudgetL;
+          const kmNeeded = neededSaving / (r3Ph - r1Ph);
+          const conv2 = Math.min(fin3Ph, kmNeeded);
+          if (conv2 > 0.0001) {
+            fin3Ph -= conv2;
+            fin1Ph += conv2;
+            auditSteps.push(`<strong>Pass 3 (Full 3-Ph → 1-Ph Conversion for Cap):</strong> Converted an additional ${conv2.toFixed(3)} km of 3-phase line to 1-phase (saving ₹${(conv2*(r3Ph-r1Ph)).toFixed(2)} Lakh) to bring cost under ₹${targetCapRs.toLocaleString('en-IN')}/HH.`);
+          }
+        }
+
+        currCost = calcCost(finDtr, fin11kV, fin1Ph, fin3Ph);
+        if (strictCapMode === 'strict' && currCost > targetBudgetL + 0.001) {
+          let deficit = currCost - targetBudgetL;
+
+          const min1PhFloor = Math.min(fin1Ph, Math.max(0.05, hh * 0.020));
+          const trimmable1Ph = Math.max(0, fin1Ph - min1PhFloor);
+          if (trimmable1Ph > 0 && r1Ph > 0 && deficit > 0) {
+            const kmTrim1Ph = Math.min(trimmable1Ph, deficit / r1Ph);
+            fin1Ph -= kmTrim1Ph;
+            deficit -= kmTrim1Ph * r1Ph;
+            auditSteps.push(`<strong>Pass 4a (Strict Cap — LT Spur Optimization):</strong> Trimmed ${kmTrim1Ph.toFixed(3)} km of over-extended LT 1-phase spur (saving ₹${(kmTrim1Ph*r1Ph).toFixed(2)} Lakh) via IPC direct tapping.`);
+          }
+
+          if (deficit > 0.001 && fin11kV > 0 && r11kV > 0) {
+            const kmTrim11kV = Math.min(fin11kV, deficit / r11kV);
+            fin11kV -= kmTrim11kV;
+            deficit -= kmTrim11kV * r11kV;
+            auditSteps.push(`<strong>Pass 4b (Strict Cap — 11 kV Spur Optimization):</strong> Reduced ${kmTrim11kV.toFixed(3)} km of 11 kV spur (saving ₹${(kmTrim11kV*r11kV).toFixed(2)} Lakh) by siting DTR closer to existing 11 kV tapping point.`);
+          }
+
+          const absMinDtr = hh <= 5 ? 0 : Math.ceil(hh / peak100HhPerDtr);
+          if (deficit > 0.001 && finDtr > absMinDtr && rDtr > 0) {
+            const dtrCut = Math.min(finDtr - absMinDtr, Math.ceil(deficit / rDtr));
+            finDtr -= dtrCut;
+            deficit -= dtrCut * rDtr;
+            auditSteps.push(`<strong>Pass 4c (Strict Cap — Peak DTR Capacity Utilization):</strong> Reduced ${dtrCut} DTR(s) using ${peak100HhPerDtr} HH/DTR (100% rating of ${dtrKva} kVA, DF=1.5) to enforce the ₹${targetCapRs.toLocaleString('en-IN')}/HH ceiling.`);
+          }
+        }
+
+        if (finDtr !== initDtr) actDtr = `${initDtr} → ${finDtr} DTR (-${initDtr - finDtr} DTR)`;
+        if (Math.abs(fin11kV - init11kV) > 0.0005) act11kV = `${init11kV.toFixed(3)} → ${fin11kV.toFixed(3)} km (${(fin11kV - init11kV).toFixed(3)} km)`;
+        if (Math.abs(fin1Ph - init1Ph) > 0.0005) act1Ph = `${init1Ph.toFixed(3)} → ${fin1Ph.toFixed(3)} km (${fin1Ph - init1Ph >= 0 ? '+' : ''}${(fin1Ph - init1Ph).toFixed(3)} km)`;
+        if (Math.abs(fin3Ph - init3Ph) > 0.0005) act3Ph = `${init3Ph.toFixed(3)} → ${fin3Ph.toFixed(3)} km (${(fin3Ph - init3Ph).toFixed(3)} km)`;
+
+        if (auditSteps.length === 0) {
+          auditSteps.push(`<strong>Within Cap &amp; Technical Bounds:</strong> Proposed quantities already satisfy the ₹${targetCapRs.toLocaleString('en-IN')}/HH target.`);
+        }
+      }
+
+      const totalLtRoute = fin1Ph + fin3Ph;
+      document.getElementById('routeSummaryLabel').textContent = planningMode === 'hh_only' ? 'Auto-Recommended LT Route:' : 'Final Recommended LT Route:';
+      document.getElementById('optTotalLtDisplay').textContent = `${totalLtRoute.toFixed(3)} km (${fin1Ph.toFixed(3)} 1-Ph + ${fin3Ph.toFixed(3)} 3-Ph)`;
+
+      const initCost = calcCost(initDtr, init11kV, init1Ph, init3Ph);
+      const initAvgRs = (initCost * 100000) / hh;
+      const finCost = calcCost(finDtr, fin11kV, fin1Ph, fin3Ph);
+      const finAvgRs = (finCost * 100000) / hh;
+      const netSavingL = initCost - finCost;
+      const headroomL = targetBudgetL - finCost;
+
+      document.getElementById('kpiInitTitle').textContent = planningMode === 'hh_only' ? 'Unoptimized Benchmark' : 'Proposed Cost';
+      document.getElementById('kpiInitCost').textContent = `₹${initCost.toFixed(2)} Lakh`;
+      document.getElementById('kpiInitAvg').textContent = `₹${Math.round(initAvgRs).toLocaleString('en-IN')} / HH`;
+
+      document.getElementById('kpiFinalCost').textContent = `₹${finCost.toFixed(2)} Lakh`;
+      document.getElementById('kpiFinalAvg').textContent = `₹${Math.round(finAvgRs).toLocaleString('en-IN')} / HH`;
+
+      document.getElementById('kpiTargetBudget').textContent = `₹${targetBudgetL.toFixed(2)} Lakh`;
+      document.getElementById('kpiCapPerHh').textContent = `Cap: ₹${Math.round(targetCapRs).toLocaleString('en-IN')} / HH`;
+
+      document.getElementById('kpiSavingTitle').textContent = planningMode === 'hh_only' ? 'Savings vs. Benchmark' : 'Net Cost Reduction';
+      document.getElementById('kpiNetSaving').textContent = `${netSavingL >= 0 ? '₹' + netSavingL.toFixed(2) : '-₹' + Math.abs(netSavingL).toFixed(2)} Lakh`;
+      document.getElementById('kpiHeadroom').textContent = headroomL >= 0
+        ? `Margin Below Cap: +₹${headroomL.toFixed(2)} L`
+        : `Above Cap: ₹${Math.abs(headroomL).toFixed(2)} L`;
+
+      const hhPerFinDtr = finDtr > 0 ? (hh / finDtr).toFixed(1) : 'N/A';
+      document.getElementById('kpiTechCheck').textContent = `${hhPerFinDtr} HH/DTR | ${num1PhCircs} Circ.`;
+      document.getElementById('kpiUdlCap').textContent = `UDL 1-Ph Cap: ${udlCapKm.toFixed(3)} km`;
+
+      const banner = document.getElementById('optStatusBanner');
+      if (finAvgRs <= targetCapRs + 0.5) {
+        banner.className = "mt-3 text-xs px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200 font-semibold";
+        banner.innerHTML = `✓ Under Cap Achieved: Final cost is ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH (≤ ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH target).`;
+      } else {
+        banner.className = "mt-3 text-xs px-2.5 py-1.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-semibold";
+        banner.innerHTML = `⚠ Minimum Equipment Floor: ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH exceeds ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH because fixed ${dtrKva} kVA DTR + service cable alone exceeds cap for ${hh} HH.`;
+      }
+
+      document.getElementById('thInitQty').textContent = planningMode === 'hh_only' ? 'Standard Benchmark Qty' : 'Proposed Qty';
+      document.getElementById('thInitCost').textContent = planningMode === 'hh_only' ? 'Benchmark Cost (₹ L)' : 'Proposed Cost (₹ L)';
+
+      const items = [
+        { name: `${dtrKva} kVA 3-Ph Distribution Transformer`, unit: 'Nos.', rate: rDtr, q0: initDtr, q1: finDtr, dec: 0, act: actDtr },
+        { name: '11 kV HT Overhead / AB Line', unit: 'km', rate: r11kV, q0: init11kV, q1: fin11kV, dec: 3, act: act11kV },
+        { name: 'LT 1-Phase AB Cable (1×16+1×25 sq.mm)', unit: 'km', rate: r1Ph, q0: init1Ph, q1: fin1Ph, dec: 3, act: act1Ph },
+        { name: 'LT 3-Phase AB Cable (3×50+1×35+1×16 sq.mm)', unit: 'km', rate: r3Ph, q0: init3Ph, q1: fin3Ph, dec: 3, act: act3Ph },
+        { name: `Service Connection Cable (${svcMeters} m/HH)`, unit: 'km', rate: rSvc, q0: svcKmTotal, q1: svcKmTotal, dec: 3, act: `Fixed for ${hh} HH` }
+      ];
+
+      let tbodyHtml = '';
+      items.forEach((it, idx) => {
+        const c0 = it.q0 * it.rate;
+        const c1 = it.q1 * it.rate;
+        const diff = c1 - c0;
+        const changed = Math.abs(it.q1 - it.q0) > 0.0005;
+        tbodyHtml += `
+          <tr class="${idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}">
+            <td class="p-2.5 font-semibold text-slate-900">${it.name}</td>
+            <td class="p-2.5 text-center text-slate-600">${it.unit}</td>
+            <td class="p-2.5 text-right mono">${it.rate.toFixed(2)}</td>
+            <td class="p-2.5 text-right mono">${it.q0.toFixed(it.dec)}</td>
+            <td class="p-2.5 text-right mono">${c0.toFixed(2)}</td>
+            <td class="p-2.5 text-right mono font-bold ${changed ? 'bg-emerald-50 text-emerald-950' : ''}">${it.q1.toFixed(it.dec)}</td>
+            <td class="p-2.5 text-right mono font-bold ${changed ? 'bg-emerald-50 text-emerald-950' : ''}">${c1.toFixed(2)}</td>
+            <td class="p-2.5 text-right mono font-semibold ${diff < -0.001 ? 'text-emerald-700' : (diff > 0.001 ? 'text-amber-700' : 'text-slate-500')}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)}</td>
+            <td class="p-2.5 text-left text-slate-700">${it.act}</td>
+          </tr>
+        `;
+      });
+
+      tbodyHtml += `
+        <tr class="bg-slate-200 font-bold text-slate-950 border-t-2 border-slate-800">
+          <td class="p-2.5">Total Habitation Cost (${hh} HH)</td>
+          <td class="p-2.5 text-center">—</td>
+          <td class="p-2.5 text-right">—</td>
+          <td class="p-2.5 text-right">—</td>
+          <td class="p-2.5 text-right mono">₹${initCost.toFixed(2)} L</td>
+          <td class="p-2.5 text-right bg-emerald-100">—</td>
+          <td class="p-2.5 text-right mono bg-emerald-100 text-emerald-950">₹${finCost.toFixed(2)} L</td>
+          <td class="p-2.5 text-right mono ${finCost - initCost <= 0 ? 'text-emerald-800' : 'text-red-700'}">${(finCost - initCost) >= 0 ? '+' : ''}₹${(finCost - initCost).toFixed(2)} L</td>
+          <td class="p-2.5 text-left">Final Avg: ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH (Target Cap: ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH)</td>
+        </tr>
+      `;
+      document.getElementById('optComparisonBody').innerHTML = tbodyHtml;
+
+      document.getElementById('optAuditLog').innerHTML = auditSteps.map(s => `
+        <div class="p-2.5 rounded bg-slate-50 border border-slate-200">${s}</div>
+      `).join('');
+
+      latestOptExport = {
+        habName, dtrKva, hh, targetCapRs, planningMode,
+        initDtr, init11kV, init1Ph, init3Ph, initCost, initAvgRs,
+        finDtr, fin11kV, fin1Ph, fin3Ph, finCost, finAvgRs
+      };
+    }
+
+    function exportHabCSV() {
+      const d = latestOptExport;
+      if (!d.habName) return;
+      const rows = [
+        ['Habitation', 'DTR_kVA', 'HH', 'Target_Cap_Rs_HH', 'Mode', 'Init_DTR', 'Final_DTR', 'Init_11kV_km', 'Final_11kV_km', 'Init_1Ph_km', 'Final_1Ph_km', 'Init_3Ph_km', 'Final_3Ph_km', 'Init_Cost_Lakh', 'Final_Cost_Lakh', 'Final_Avg_Rs_HH'],
+        [d.habName, d.dtrKva, d.hh, d.targetCapRs, d.planningMode, d.initDtr, d.finDtr, d.init11kV.toFixed(3), d.fin11kV.toFixed(3), d.init1Ph.toFixed(3), d.fin1Ph.toFixed(3), d.init3Ph.toFixed(3), d.fin3Ph.toFixed(3), d.initCost.toFixed(2), d.finCost.toFixed(2), Math.round(d.finAvgRs)]
+      ];
+      const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${d.habName.replace(/[^a-z0-9]/gi, '_')}_${d.dtrKva}kVA_UnderCap_Proposal.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // TAB 2: HYBRID 3-PHASE TRUNK & 1-PHASE SPUR AB CABLE CALCULATOR (LOH)
+    // =========================================================================
+    const ALPHA_AL = 0.00403;
+    const ALPHA_AAAC = 0.00360;
+
+    const PRESETS_3PH = {
+      "3x50+1x35+1x16": { rph: 0.641, rn: 0.994, x: 0.09, amp: 130, rsl: 1.910 },
+      "3x35+1x25+1x16": { rph: 0.868, rn: 1.380, x: 0.09, amp: 105, rsl: 1.910 },
+      "3x70+1x50+1x16": { rph: 0.443, rn: 0.641, x: 0.085, amp: 160, rsl: 1.910 },
+      "3x95+1x70+1x16": { rph: 0.320, rn: 0.443, x: 0.085, amp: 195, rsl: 1.910 }
+    };
+
+    const PRESETS_1PH = {
+      "1x16+1x25": { rph: 1.910, rn: 1.380, x: 0.09, amp: 84 },
+      "1x25+1x25": { rph: 1.200, rn: 1.380, x: 0.09, amp: 105 },
+      "1x35+1x25": { rph: 0.868, rn: 1.380, x: 0.09, amp: 125 }
+    };
+
+    function applyQuickPreset(kva) {
+      document.getElementById('dtrKva').value = kva;
+      if (kva === 25) {
+        document.getElementById('num3phTrunks').value = 1;
+        document.getElementById('spursPerTrunk').value = 3;
+        document.getElementById('num1phDirect').value = 0;
+        document.getElementById('direct1phSharePct').value = 0;
+      } else if (kva === 63) {
+        document.getElementById('num3phTrunks').value = 2;
+        document.getElementById('spursPerTrunk').value = 3;
+        document.getElementById('num1phDirect').value = 0;
+        document.getElementById('direct1phSharePct').value = 0;
+      } else if (kva === 100) {
+        document.getElementById('num3phTrunks').value = 2;
+        document.getElementById('spursPerTrunk').value = 3;
+        document.getElementById('num1phDirect').value = 3;
+        document.getElementById('direct1phSharePct').value = 20;
+      }
+      calculateAll();
+    }
+
+    function onVoltagePresetChange() {
+      const val = document.getElementById('voltagePreset').value;
+      if (val !== 'custom') {
+        document.getElementById('vll').value = parseFloat(val);
+      }
+      calculateAll();
+    }
+
+    function onCable3phChange() {
+      const val = document.getElementById('cable3phPreset').value;
+      if (PRESETS_3PH[val]) {
+        const p = PRESETS_3PH[val];
+        document.getElementById('r3ph20').value = p.rph;
+        document.getElementById('rn3ph20').value = p.rn;
+        document.getElementById('x3ph').value = p.x;
+        document.getElementById('amp3ph').value = p.amp;
+        document.getElementById('rsl20').value = p.rsl;
+      }
+      calculateAll();
+    }
+
+    function onCable1phChange() {
+      const val = document.getElementById('cable1phPreset').value;
+      if (PRESETS_1PH[val]) {
+        const p = PRESETS_1PH[val];
+        document.getElementById('r1ph20').value = p.rph;
+        document.getElementById('rn1ph20').value = p.rn;
+        document.getElementById('x1ph').value = p.x;
+        document.getElementById('amp1ph').value = p.amp;
+      }
+      calculateAll();
+    }
+
+    function getZeffAtTemp(tempC, r3ph20, rn3ph20, x3ph, rsl20, r1ph20, rn1ph20, x1ph, pf) {
+      const sinPhi = Math.sqrt(Math.max(0, 1 - pf * pf));
+      const dT = tempC - 20;
+
+      const r3phT = r3ph20 * (1 + ALPHA_AL * dT);
+      const rn3phT = rn3ph20 * (1 + ALPHA_AAAC * dT);
+      const z3ph = r3phT * pf + x3ph * sinPhi;
+
+      const rslT = rsl20 * (1 + ALPHA_AL * dT);
+      const rLoopSl = rslT + rn3phT;
+      const xLoopSl = 2 * x3ph;
+      const zSl = rLoopSl * pf + xLoopSl * sinPhi;
+
+      const r1phT = r1ph20 * (1 + ALPHA_AL * dT);
+      const rn1phT = rn1ph20 * (1 + ALPHA_AAAC * dT);
+      const rLoop1ph = r1phT + rn1phT;
+      const xLoop1ph = 2 * x1ph;
+      const z1ph = rLoop1ph * pf + xLoop1ph * sinPhi;
+
+      return { r3phT, rn3phT, z3ph, rslT, rLoopSl, xLoopSl, zSl, r1phT, rn1phT, rLoop1ph, xLoop1ph, z1ph };
+    }
+
+    function calculateAll() {
+      const dtrKva = Math.max(1, parseFloat(document.getElementById('dtrKva').value) || 25);
+      const vll = Math.max(100, parseFloat(document.getElementById('vll').value) || 433);
+      const vln = vll / Math.sqrt(3);
+      document.getElementById('vln').value = vln.toFixed(1);
+
+      const loadingPct = Math.max(1, parseFloat(document.getElementById('loadingPct').value) || 80);
+      const pf = Math.min(1, Math.max(0.1, parseFloat(document.getElementById('pf').value) || 0.85));
+      const maxDropPct = Math.max(0.5, parseFloat(document.getElementById('maxDropPct').value) || 6.0);
+      const opTemp = parseFloat(document.getElementById('opTemp').value) || 90;
+      const hhKw = Math.max(0.05, parseFloat(document.getElementById('hhKw').value) || 1.0);
+      const df1 = Math.max(1.0, parseFloat(document.getElementById('df1').value) || 1.0);
+      const df2 = Math.max(1.0, parseFloat(document.getElementById('df2').value) || 1.5);
+
+      const r3ph20 = parseFloat(document.getElementById('r3ph20').value) || 0.641;
+      const rn3ph20 = parseFloat(document.getElementById('rn3ph20').value) || 0.994;
+      const x3ph = parseFloat(document.getElementById('x3ph').value) || 0.09;
+      const amp3ph = parseFloat(document.getElementById('amp3ph').value) || 130;
+      const rsl20 = parseFloat(document.getElementById('rsl20').value) || 1.910;
+      const slKw = Math.max(0, parseFloat(document.getElementById('slKw').value) || 0);
+
+      const r1ph20 = parseFloat(document.getElementById('r1ph20').value) || 1.910;
+      const rn1ph20 = parseFloat(document.getElementById('rn1ph20').value) || 1.380;
+      const x1ph = parseFloat(document.getElementById('x1ph').value) || 0.09;
+      const amp1ph = parseFloat(document.getElementById('amp1ph').value) || 84;
+
+      const num3phTrunks = Math.max(0, parseInt(document.getElementById('num3phTrunks').value) || 0);
+      const num1phDirect = Math.max(0, parseInt(document.getElementById('num1phDirect').value) || 0);
+      let direct1phSharePct = Math.min(100, Math.max(0, parseFloat(document.getElementById('direct1phSharePct').value) || 0));
+
+      if (num1phDirect === 0) direct1phSharePct = 0;
+      if (num3phTrunks === 0 && num1phDirect > 0) direct1phSharePct = 100;
+      const trunkSharePct = num3phTrunks > 0 ? (100 - direct1phSharePct) : 0;
+      document.getElementById('trunkShareDisplay').value = trunkSharePct.toFixed(0);
+
+      const spursPerTrunk = Math.max(0, parseInt(document.getElementById('spursPerTrunk').value) || 0);
+      const trunkDropSplitPct = spursPerTrunk > 0 ? parseFloat(document.getElementById('trunkDropSplitPct').value) : 100;
+      const spurDropSplitPct = 100 - trunkDropSplitPct;
+
+      const trunkLoadModel = document.getElementById('trunkLoadModel').value;
+      const spurLoadModel = document.getElementById('spurLoadModel').value;
+
+      const effKva = dtrKva * (loadingPct / 100);
+      const effKw = effKva * pf;
+      const perPhKva = effKva / 3;
+      const perPhKw = effKw / 3;
+      const totalIph = (perPhKva * 1000) / vln;
+
+      const hhPerPhDf1 = Math.floor((perPhKw * df1) / hhKw);
+      const hhPerPhDf2 = Math.floor((perPhKw * df2) / hhKw);
+      const totalHhDf1 = hhPerPhDf1 * 3;
+      const totalHhDf2 = hhPerPhDf2 * 3;
+
+      const dvTotalLn = (maxDropPct / 100) * vln;
+      const dvTotalLl = (maxDropPct / 100) * vll;
+
+      const imp = getZeffAtTemp(opTemp, r3ph20, rn3ph20, x3ph, rsl20, r1ph20, rn1ph20, x1ph, pf);
+
+      document.getElementById('kpiKvaKw').textContent = `${effKva.toFixed(1)} kVA / ${effKw.toFixed(1)} kW`;
+      document.getElementById('kpiPerPhaseKva').textContent = `${perPhKva.toFixed(2)} kVA (${perPhKw.toFixed(2)} kW) / ph`;
+      document.getElementById('kpiIph').textContent = `${totalIph.toFixed(2)} A / ph`;
+      document.getElementById('kpiTotalHH').textContent = `${totalHhDf1} / ${totalHhDf2} HH`;
+      document.getElementById('kpiPerPhaseHH').textContent = `${hhPerPhDf1} / ${hhPerPhDf2} HH per phase`;
+      document.getElementById('kpiZeff').textContent = `${imp.z3ph.toFixed(4)} / ${imp.z1ph.toFixed(4)} Ω/km`;
+
+      const spec3phLabel = document.getElementById('cable3phPreset').value;
+      const spec1phLabel = document.getElementById('cable1phPreset').value;
+      document.getElementById('impedanceTableBody').innerHTML = `
+        <tr class="bg-white">
+          <td class="p-2 font-sans font-semibold text-blue-950">3-Phase Main Trunk (${spec3phLabel})</td>
+          <td class="p-2 text-center">${imp.r3phT.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.rn3phT.toFixed(4)} (I_N ≈ 0)</td>
+          <td class="p-2 text-center">${imp.r3phT.toFixed(4)}</td>
+          <td class="p-2 text-center">${x3ph.toFixed(3)}</td>
+          <td class="p-2 text-center font-bold text-blue-900">${imp.z3ph.toFixed(4)}</td>
+          <td class="p-2 text-center">${dvTotalLn.toFixed(2)} V L-N (${dvTotalLl.toFixed(2)} V L-L)</td>
+          <td class="p-2 text-center">${amp3ph} A</td>
+        </tr>
+        <tr class="bg-slate-50">
+          <td class="p-2 font-sans font-semibold text-teal-900">1-Phase Branch Spur (${spec1phLabel})</td>
+          <td class="p-2 text-center">${imp.r1phT.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.rn1phT.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.rLoop1ph.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.xLoop1ph.toFixed(3)}</td>
+          <td class="p-2 text-center font-bold text-teal-900">${imp.z1ph.toFixed(4)}</td>
+          <td class="p-2 text-center">${dvTotalLn.toFixed(2)} V (1-Ph Loop)</td>
+          <td class="p-2 text-center">${amp1ph} A</td>
+        </tr>
+        <tr class="bg-white">
+          <td class="p-2 font-sans font-semibold text-amber-900">Street Light Core (1×16 Al + 35 AAAC)</td>
+          <td class="p-2 text-center">${imp.rslT.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.rn3phT.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.rLoopSl.toFixed(4)}</td>
+          <td class="p-2 text-center">${imp.xLoopSl.toFixed(3)}</td>
+          <td class="p-2 text-center font-bold text-amber-900">${imp.zSl.toFixed(4)}</td>
+          <td class="p-2 text-center">${dvTotalLn.toFixed(2)} V (1-Ph Loop)</td>
+          <td class="p-2 text-center">84 A</td>
+        </tr>
+      `;
+
+      const phases = ['R-N', 'Y-N', 'B-N'];
+      let rowsHtml = '';
+      let total3phLength = 0;
+      let total1phLength = 0;
+      let maxTrunkDesignLen = 0;
+      let maxSpurDesignLen = 0;
+      let maxDirect1phLen = 0;
+      let maxTrunkCurrent = 0;
+      let warnings = [];
+
+      if (num3phTrunks > 0 && trunkSharePct > 0) {
+        const trunkTotalKw = effKw * (trunkSharePct / 100);
+        const kwPerTrunk = trunkTotalKw / num3phTrunks;
+        const iPhPerTrunk = (totalIph * (trunkSharePct / 100)) / num3phTrunks;
+        maxTrunkCurrent = iPhPerTrunk;
+
+        const dvTrunk = dvTotalLn * (trunkDropSplitPct / 100);
+        const lenTrunkLump = iPhPerTrunk > 0 ? (dvTrunk / (iPhPerTrunk * imp.z3ph)) * 1000 : 0;
+        const lenTrunkUdl = 2 * lenTrunkLump;
+        const lenTrunkDesign = trunkLoadModel === 'udl' ? lenTrunkUdl : lenTrunkLump;
+        maxTrunkDesignLen = lenTrunkDesign;
+
+        const trunkHhDf1 = Math.floor((kwPerTrunk * df1) / hhKw);
+        const trunkHhDf2 = Math.floor((kwPerTrunk * df2) / hhKw);
+
+        if (iPhPerTrunk > amp3ph) {
+          warnings.push(`3-Ph Trunk current (${iPhPerTrunk.toFixed(1)} A) exceeds cable rating (${amp3ph} A)! Increase number of 3-Ph trunks or upsize cable.`);
+        }
+
+        for (let t = 1; t <= num3phTrunks; t++) {
+          total3phLength += lenTrunkDesign;
+          const thermalBadge = iPhPerTrunk <= amp3ph
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">${((iPhPerTrunk/amp3ph)*100).toFixed(0)}% OK</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold">OVERLOAD</span>`;
+
+          rowsHtml += `
+            <tr class="bg-blue-50/70 font-semibold text-slate-900">
+              <td class="p-2 text-left">3-Ph Trunk #${t} (Main Spine)</td>
+              <td class="p-2 text-center mono">${spec3phLabel}</td>
+              <td class="p-2 text-center">R-Y-B-N</td>
+              <td class="p-2 text-center mono">${iPhPerTrunk.toFixed(2)} A/ph</td>
+              <td class="p-2 text-center">${thermalBadge}</td>
+              <td class="p-2 text-center mono">${kwPerTrunk.toFixed(2)} kW</td>
+              <td class="p-2 text-center mono">${trunkHhDf1} / ${trunkHhDf2} HH</td>
+              <td class="p-2 text-center mono">${dvTrunk.toFixed(2)} V</td>
+              <td class="p-2 text-center mono">${lenTrunkLump.toFixed(1)} m</td>
+              <td class="p-2 text-center mono">${lenTrunkUdl.toFixed(1)} m</td>
+              <td class="p-2 text-center mono bg-blue-100 text-blue-950 font-bold">${lenTrunkDesign.toFixed(1)} m</td>
+            </tr>
+          `;
+
+          if (spursPerTrunk > 0 && spurDropSplitPct > 0) {
+            const iPerSpur = (3 * iPhPerTrunk) / spursPerTrunk;
+            const kwPerSpur = kwPerTrunk / spursPerTrunk;
+            const dvSpur = dvTotalLn * (spurDropSplitPct / 100);
+            const lenSpurLump = iPerSpur > 0 ? (dvSpur / (iPerSpur * imp.z1ph)) * 1000 : 0;
+            const lenSpurUdl = 2 * lenSpurLump;
+            const lenSpurDesign = spurLoadModel === 'udl' ? lenSpurUdl : lenSpurLump;
+            maxSpurDesignLen = Math.max(maxSpurDesignLen, lenSpurDesign);
+
+            const spurHhDf1 = Math.floor((kwPerSpur * df1) / hhKw);
+            const spurHhDf2 = Math.floor((kwPerSpur * df2) / hhKw);
+
+            if (iPerSpur > amp1ph) {
+              warnings.push(`1-Ph Spur current (${iPerSpur.toFixed(1)} A) exceeds ${spec1phLabel} rating (${amp1ph} A)! Increase spurs per trunk.`);
+            }
+
+            for (let s = 1; s <= spursPerTrunk; s++) {
+              total1phLength += lenSpurDesign;
+              const phLabel = phases[(s - 1) % 3];
+              const spurThermalBadge = iPerSpur <= amp1ph
+                ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${((iPerSpur/amp1ph)*100).toFixed(0)}% OK</span>`
+                : `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold">OVERLOAD</span>`;
+
+              rowsHtml += `
+                <tr class="bg-white hover:bg-slate-50">
+                  <td class="p-2 pl-6 text-left text-slate-700">↳ Spur #${t}.${s} (Radial Lane ${s})</td>
+                  <td class="p-2 text-center mono text-slate-600">${spec1phLabel}</td>
+                  <td class="p-2 text-center font-semibold text-teal-800">${phLabel}</td>
+                  <td class="p-2 text-center mono">${iPerSpur.toFixed(2)} A</td>
+                  <td class="p-2 text-center">${spurThermalBadge}</td>
+                  <td class="p-2 text-center mono">${kwPerSpur.toFixed(2)} kW</td>
+                  <td class="p-2 text-center mono">${spurHhDf1} / ${spurHhDf2} HH</td>
+                  <td class="p-2 text-center mono">${dvSpur.toFixed(2)} V</td>
+                  <td class="p-2 text-center mono">${lenSpurLump.toFixed(1)} m</td>
+                  <td class="p-2 text-center mono">${lenSpurUdl.toFixed(1)} m</td>
+                  <td class="p-2 text-center mono bg-teal-50 text-teal-950 font-semibold">${lenSpurDesign.toFixed(1)} m</td>
+                </tr>
+              `;
+            }
+          }
+
+          if (slKw > 0) {
+            const iSl = (slKw * 1000) / (vln * pf);
+            const lenSlLump = (dvTotalLn / (iSl * imp.zSl)) * 1000;
+            const lenSlUdl = 2 * lenSlLump;
+            const slPh = phases[(t - 1) % 3];
+            rowsHtml += `
+              <tr class="bg-amber-50/50 text-slate-700">
+                <td class="p-2 pl-6 text-left text-amber-900">↳ Street Light Core (Trunk #${t})</td>
+                <td class="p-2 text-center mono">1×16 Al + 35 AAAC</td>
+                <td class="p-2 text-center font-semibold text-amber-800">${slPh}</td>
+                <td class="p-2 text-center mono">${iSl.toFixed(2)} A</td>
+                <td class="p-2 text-center"><span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">${((iSl/84)*100).toFixed(0)}% OK</span></td>
+                <td class="p-2 text-center mono">${slKw.toFixed(2)} kW</td>
+                <td class="p-2 text-center mono">${Math.round((slKw*1000)/50)} LEDs (50W)</td>
+                <td class="p-2 text-center mono">${dvTotalLn.toFixed(2)} V (Full ${maxDropPct}%)</td>
+                <td class="p-2 text-center mono">${lenSlLump.toFixed(1)} m</td>
+                <td class="p-2 text-center mono">${lenSlUdl.toFixed(1)} m</td>
+                <td class="p-2 text-center mono bg-amber-100/70 text-amber-950 font-semibold">${lenSlUdl.toFixed(1)} m (UDL)</td>
+              </tr>
+            `;
+          }
+        }
+      }
+
+      if (num1phDirect > 0 && direct1phSharePct > 0) {
+        const directTotalKw = effKw * (direct1phSharePct / 100);
+        const kwPerDirect = directTotalKw / num1phDirect;
+        const iPerDirect = (3 * totalIph * (direct1phSharePct / 100)) / num1phDirect;
+        const lenDirectLump = iPerDirect > 0 ? (dvTotalLn / (iPerDirect * imp.z1ph)) * 1000 : 0;
+        const lenDirectUdl = 2 * lenDirectLump;
+        const lenDirectDesign = spurLoadModel === 'udl' ? lenDirectUdl : lenDirectLump;
+        maxDirect1phLen = lenDirectDesign;
+
+        const dirHhDf1 = Math.floor((kwPerDirect * df1) / hhKw);
+        const dirHhDf2 = Math.floor((kwPerDirect * df2) / hhKw);
+
+        if (iPerDirect > amp1ph) {
+          warnings.push(`Direct DTR 1-Ph Circuit current (${iPerDirect.toFixed(1)} A) exceeds ${spec1phLabel} rating (${amp1ph} A)!`);
+        }
+
+        for (let d = 1; d <= num1phDirect; d++) {
+          total1phLength += lenDirectDesign;
+          const phLabel = phases[(d - 1) % 3];
+          const dirThermalBadge = iPerDirect <= amp1ph
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">${((iPerDirect/amp1ph)*100).toFixed(0)}% OK</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-red-100 text-red-800 font-semibold">OVERLOAD</span>`;
+
+          rowsHtml += `
+            <tr class="bg-emerald-50/60 hover:bg-emerald-50">
+              <td class="p-2 text-left font-semibold text-emerald-950">Direct DTR 1-Ph Circuit #${d}</td>
+              <td class="p-2 text-center mono">${spec1phLabel}</td>
+              <td class="p-2 text-center font-bold text-emerald-800">${phLabel}</td>
+              <td class="p-2 text-center mono">${iPerDirect.toFixed(2)} A</td>
+              <td class="p-2 text-center">${dirThermalBadge}</td>
+              <td class="p-2 text-center mono">${kwPerDirect.toFixed(2)} kW</td>
+              <td class="p-2 text-center mono">${dirHhDf1} / ${dirHhDf2} HH</td>
+              <td class="p-2 text-center mono">${dvTotalLn.toFixed(2)} V (Full ${maxDropPct}%)</td>
+              <td class="p-2 text-center mono">${lenDirectLump.toFixed(1)} m</td>
+              <td class="p-2 text-center mono">${lenDirectUdl.toFixed(1)} m</td>
+              <td class="p-2 text-center mono bg-emerald-100 text-emerald-950 font-bold">${lenDirectDesign.toFixed(1)} m</td>
+            </tr>
+          `;
+        }
+      }
+
+      document.getElementById('circuitScheduleBody').innerHTML = rowsHtml || `<tr><td colspan="11" class="p-4 text-center text-slate-500">Set at least 1 trunk or 1 direct 1-phase circuit above.</td></tr>`;
+
+      const maxReach = Math.max(maxTrunkDesignLen + maxSpurDesignLen, maxDirect1phLen);
+      document.getElementById('kpiAmpUtil').textContent = num3phTrunks > 0
+        ? `${((maxTrunkCurrent / amp3ph) * 100).toFixed(1)}% of ${amp3ph} A per trunk`
+        : `1-Ph Direct Mode (${amp1ph} A limit)`;
+      document.getElementById('kpiMaxReach').textContent = `${maxReach.toFixed(1)} m`;
+      document.getElementById('kpiTotalCable').textContent = `Total: ${total3phLength.toFixed(0)} m 3-Ph + ${total1phLength.toFixed(0)} m 1-Ph`;
+
+      const alertEl = document.getElementById('validationAlert');
+      if (warnings.length > 0) {
+        alertEl.className = "mt-2.5 text-xs px-2.5 py-1.5 rounded bg-red-50 text-red-900 border border-red-300 font-semibold";
+        alertEl.innerHTML = "⚠ " + warnings.join(" | ");
+      } else {
+        const balanceNote = (spursPerTrunk % 3 === 0 && num1phDirect % 3 === 0)
+          ? "Perfect 3-phase R-Y-B balance achieved across all radial circuits."
+          : "Tip: Set spurs per trunk and direct 1-Ph circuits as multiples of 3 (3, 6, 9) for exact R-Y-B phase balance.";
+        alertEl.className = "mt-2.5 text-xs px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200";
+        alertEl.innerHTML = `✓ Thermal &amp; voltage drop limits satisfied (ΔV ≤ ${maxDropPct}%). ${balanceNote}`;
+      }
+
+      const totalNetworkCable = total3phLength + total1phLength;
+      const pct3ph = totalNetworkCable > 0 ? ((total3phLength / totalNetworkCable) * 100).toFixed(1) : 0;
+      const pct1ph = totalNetworkCable > 0 ? ((total1phLength / totalNetworkCable) * 100).toFixed(1) : 0;
+      document.getElementById('networkSummaryBox').innerHTML = `
+        <div class="p-2.5 rounded bg-slate-50 border border-slate-200 flex justify-between">
+          <span class="font-semibold">Total 3-Phase Backbone Cable (${spec3phLabel}):</span>
+          <span class="mono font-bold text-blue-900">${total3phLength.toFixed(1)} m (${num3phTrunks} trunk${num3phTrunks!==1?'s':''} — ${pct3ph}% of network)</span>
+        </div>
+        <div class="p-2.5 rounded bg-slate-50 border border-slate-200 flex justify-between">
+          <span class="font-semibold">Total 1-Phase Branch Cable (${spec1phLabel}):</span>
+          <span class="mono font-bold text-teal-900">${total1phLength.toFixed(1)} m (${num3phTrunks * spursPerTrunk + num1phDirect} spurs — ${pct1ph}% of network)</span>
+        </div>
+        <div class="p-2.5 rounded bg-blue-50 border border-blue-200 flex justify-between">
+          <span class="font-semibold text-blue-950">Combined Total LT AB Cable Length:</span>
+          <span class="mono font-bold text-blue-950">${totalNetworkCable.toFixed(1)} m (Max Radial Reach: ${maxReach.toFixed(1)} m)</span>
+        </div>
+        <ul class="list-disc pl-5 space-y-1 text-slate-600 pt-1">
+          <li><strong>Main Spine Routing:</strong> Lay the ${num3phTrunks} no. 3-phase trunk(s) along the primary road(s) and tap local main-road consumers directly via IPCs; use the built-in 1×16 core for street lighting.</li>
+          <li><strong>Side-Lane Branching:</strong> Branch ${spursPerTrunk} balanced 1-phase spurs from each trunk end/node in separate directions, keeping each spur within <strong>${maxSpurDesignLen.toFixed(1)} m</strong>.</li>
+          ${num1phDirect > 0 ? `<li><strong>Local DTR Vicinity:</strong> ${num1phDirect} direct 1-phase circuits from the DTR LT box cover nearby lanes up to <strong>${maxDirect1phLen.toFixed(1)} m</strong> each using the full ${maxDropPct}% drop.</li>` : ''}
+        </ul>
+      `;
+
+      const temps = [
+        { t: 10, label: "10°C (Winter)" },
+        { t: 20, label: "20°C (IS Ref)" },
+        { t: 50, label: "50°C (Summer)" },
+        { t: 90, label: "90°C (XLPE Max)" }
+      ];
+      let tempHtml = '';
+      temps.forEach(item => {
+        const zT = getZeffAtTemp(item.t, r3ph20, rn3ph20, x3ph, rsl20, r1ph20, rn1ph20, x1ph, pf);
+        let tLen = 0, sLen = 0, dLen = 0;
+        if (num3phTrunks > 0 && trunkSharePct > 0) {
+          const iTr = (totalIph * (trunkSharePct / 100)) / num3phTrunks;
+          const dvTr = dvTotalLn * (trunkDropSplitPct / 100);
+          const lTrLump = (dvTr / (iTr * zT.z3ph)) * 1000;
+          tLen = trunkLoadModel === 'udl' ? 2 * lTrLump : lTrLump;
+
+          if (spursPerTrunk > 0 && spurDropSplitPct > 0) {
+            const iSp = (3 * iTr) / spursPerTrunk;
+            const dvSp = dvTotalLn * (spurDropSplitPct / 100);
+            const lSpLump = (dvSp / (iSp * zT.z1ph)) * 1000;
+            sLen = spurLoadModel === 'udl' ? 2 * lSpLump : lSpLump;
+          }
+        }
+        if (num1phDirect > 0 && direct1phSharePct > 0) {
+          const iDir = (3 * totalIph * (direct1phSharePct / 100)) / num1phDirect;
+          const lDirLump = (dvTotalLn / (iDir * zT.z1ph)) * 1000;
+          dLen = spurLoadModel === 'udl' ? 2 * lDirLump : lDirLump;
+        }
+        const reachT = Math.max(tLen + sLen, dLen);
+        const isCurrent = item.t === opTemp;
+        tempHtml += `
+          <tr class="${isCurrent ? 'bg-blue-100 font-bold text-blue-950' : 'bg-white'}">
+            <td class="p-2 font-sans">${item.label}</td>
+            <td class="p-2 text-center">${zT.z3ph.toFixed(4)}</td>
+            <td class="p-2 text-center">${zT.z1ph.toFixed(4)}</td>
+            <td class="p-2 text-center">${tLen.toFixed(1)} m</td>
+            <td class="p-2 text-center">${sLen.toFixed(1)} m</td>
+            <td class="p-2 text-center">${reachT.toFixed(1)} m</td>
+          </tr>
+        `;
+      });
+      document.getElementById('tempSensitivityBody').innerHTML = tempHtml;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      runHabOptimizer();
+      calculateAll();
+    });
+  </script>
+</body>
+</html>
