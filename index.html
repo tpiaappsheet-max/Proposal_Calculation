@@ -177,27 +177,27 @@
         <div class="card p-4" id="proposedInputsCard">
           <div class="flex items-center justify-between mb-2 border-b-2 border-blue-900 pb-1">
             <span class="text-sm font-bold text-blue-900" id="card2Title">2. User-Proposed Quantities (Survey / DPR)</span>
-            <span id="hhOnlyBadge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded">HH-Only Auto Mode</span>
+            <span id="hhOnlyBadge" class="hidden px-2 py-0.5 text-[11px] font-bold bg-emerald-100 text-emerald-900 rounded">HH-Only Editable Cost</span>
           </div>
           <div id="hhOnlyNotice" class="hidden mb-2.5 p-2 rounded bg-blue-50 border border-blue-200 text-xs text-blue-950">
-            <strong>HH-Only Mode Active:</strong> Enter only <strong>Households (X HH)</strong>, <strong>DTR Capacity (kVA)</strong>, and <strong>Target Cost Cap</strong>. The system automatically synthesizes optimal DTR, 11 kV HT, LT 1-Ph, and LT 3-Ph quantities strictly below your cap.
+            <strong>HH-Only Mode Active:</strong> Auto-generated baseline quantities are populated for your cap, and you can freely edit <strong>DT</strong>, <strong>HT</strong>, and <strong>LT (1-Ph / 3-Ph)</strong> quantities at any time to view the live cost.
           </div>
           <div class="grid grid-cols-2 gap-3" id="proposedInputsGrid">
             <div>
               <label for="propDtr" id="propDtrLabel">25 kVA DTR (Nos.)</label>
-              <input type="number" id="propDtr" value="2" min="0" step="1" oninput="runHabOptimizer()" />
+              <input type="number" id="propDtr" value="2" min="0" step="1" oninput="onManualQtyEdit()" />
             </div>
             <div>
               <label for="prop11kV">11 kV HT Line (km)</label>
-              <input type="number" id="prop11kV" value="0.50" min="0" step="0.01" oninput="runHabOptimizer()" />
+              <input type="number" id="prop11kV" value="0.50" min="0" step="0.01" oninput="onManualQtyEdit()" />
             </div>
             <div>
               <label for="prop1Ph">LT 1-Phase Line (km)</label>
-              <input type="number" id="prop1Ph" value="0.25" min="0" step="0.01" oninput="runHabOptimizer()" />
+              <input type="number" id="prop1Ph" value="0.25" min="0" step="0.01" oninput="onManualQtyEdit()" />
             </div>
             <div>
               <label for="prop3Ph">LT 3-Phase Line (km)</label>
-              <input type="number" id="prop3Ph" value="0.65" min="0" step="0.01" oninput="runHabOptimizer()" />
+              <input type="number" id="prop3Ph" value="0.65" min="0" step="0.01" oninput="onManualQtyEdit()" />
             </div>
             <div>
               <label for="propSvcMeters">Service Cable per HH (m)</label>
@@ -671,6 +671,7 @@
     // TAB 1: HABITATION COST & INFRASTRUCTURE RE-ASSESSMENT LOGIC
     // =========================================================================
     let planningMode = 'reassess'; // 'reassess' | 'hh_only'
+    let hhOnlyCustomEdited = false;
     let latestOptExport = {};
 
     const DEFAULT_DTR_RATES_L = {
@@ -701,11 +702,13 @@
           document.getElementById('rateDtr').value = DEFAULT_DTR_RATES_L[kvaNum].toFixed(2);
         }
       }
+      if (planningMode === 'hh_only') hhOnlyCustomEdited = false;
       runHabOptimizer();
     }
 
     function setPlanningMode(mode) {
       planningMode = mode;
+      if (mode === 'hh_only') hhOnlyCustomEdited = false;
       const btnRe = document.getElementById('modeBtnReassess');
       const btnHh = document.getElementById('modeBtnHhOnly');
       const badge = document.getElementById('hhOnlyBadge');
@@ -718,9 +721,9 @@
         btnRe.className = 'px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold rounded-lg border border-slate-300 transition';
         badge.classList.remove('hidden');
         notice.classList.remove('hidden');
-        card2Title.textContent = '2. Auto-Sized Baseline (From X HH Only)';
+        card2Title.textContent = '2. Auto-Sized & Editable Quantities (DT, HT, LT)';
         inputIds.forEach(id => {
-          document.getElementById(id).readOnly = true;
+          document.getElementById(id).readOnly = false;
         });
       } else {
         btnRe.className = 'px-3 py-1.5 bg-blue-900 text-white text-xs font-semibold rounded-lg shadow-sm transition';
@@ -731,6 +734,13 @@
         inputIds.forEach(id => {
           document.getElementById(id).readOnly = false;
         });
+      }
+      runHabOptimizer();
+    }
+
+    function onManualQtyEdit() {
+      if (planningMode === 'hh_only') {
+        hhOnlyCustomEdited = true;
       }
       runHabOptimizer();
     }
@@ -805,42 +815,54 @@
         init1Ph = +(estLtTotal * 0.35).toFixed(3);
         init3Ph = +(estLtTotal * 0.65).toFixed(3);
 
-        document.getElementById('propDtr').value = initDtr;
-        document.getElementById('prop11kV').value = init11kV.toFixed(3);
-        document.getElementById('prop1Ph').value = init1Ph.toFixed(3);
-        document.getElementById('prop3Ph').value = init3Ph.toFixed(3);
+        if (!hhOnlyCustomEdited) {
+          const autoDtr = (netInfraBudgetL < rDtr && hh <= 5) ? 0 : minDtrTech;
+          let remBudgetL = Math.max(0, netInfraBudgetL - (autoDtr * rDtr));
 
-        finDtr = (netInfraBudgetL < rDtr && hh <= 5) ? 0 : minDtrTech;
-        let remBudgetL = Math.max(0, netInfraBudgetL - (finDtr * rDtr));
+          const desired11kV = autoDtr > 0 ? +(autoDtr * 0.20).toFixed(3) : 0;
+          const maxAffordable11kV = r11kV > 0 ? Math.floor(((remBudgetL * 0.35) / r11kV) * 1000) / 1000 : 0;
+          const auto11kV = Math.min(desired11kV, maxAffordable11kV);
+          remBudgetL = Math.max(0, remBudgetL - (auto11kV * r11kV));
 
-        const desired11kV = finDtr > 0 ? +(finDtr * 0.20).toFixed(3) : 0;
-        const maxAffordable11kV = r11kV > 0 ? Math.floor(((remBudgetL * 0.35) / r11kV) * 1000) / 1000 : 0;
-        fin11kV = Math.min(desired11kV, maxAffordable11kV);
-        remBudgetL = Math.max(0, remBudgetL - (fin11kV * r11kV));
-
-        const desiredTotalLt = Math.min(udlCapKm, +(hh * 0.042).toFixed(3));
-        if (hh > 16 && backboneFloor > 0 && remBudgetL > desiredTotalLt * r1Ph) {
-          const desired3Ph = +(desiredTotalLt * backboneFloor).toFixed(3);
-          const extraCostFor3Ph = desired3Ph * (r3Ph - r1Ph);
-          if (remBudgetL >= (desiredTotalLt * r1Ph + extraCostFor3Ph)) {
-            fin3Ph = desired3Ph;
-            fin1Ph = +(desiredTotalLt - fin3Ph).toFixed(3);
+          let auto1Ph = 0, auto3Ph = 0;
+          const desiredTotalLt = Math.min(udlCapKm, +(hh * 0.042).toFixed(3));
+          if (hh > 16 && backboneFloor > 0 && remBudgetL > desiredTotalLt * r1Ph) {
+            const desired3Ph = +(desiredTotalLt * backboneFloor).toFixed(3);
+            const extraCostFor3Ph = desired3Ph * (r3Ph - r1Ph);
+            if (remBudgetL >= (desiredTotalLt * r1Ph + extraCostFor3Ph)) {
+              auto3Ph = desired3Ph;
+              auto1Ph = +(desiredTotalLt - auto3Ph).toFixed(3);
+            } else {
+              auto3Ph = 0;
+              auto1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
+            }
           } else {
-            fin3Ph = 0;
-            fin1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
+            auto3Ph = 0;
+            auto1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
           }
-        } else {
-          fin3Ph = 0;
-          fin1Ph = r1Ph > 0 ? Math.min(desiredTotalLt, Math.floor((remBudgetL / r1Ph) * 1000) / 1000) : desiredTotalLt;
+
+          document.getElementById('propDtr').value = autoDtr;
+          document.getElementById('prop11kV').value = auto11kV.toFixed(3);
+          document.getElementById('prop1Ph').value = auto1Ph.toFixed(3);
+          document.getElementById('prop3Ph').value = auto3Ph.toFixed(3);
         }
 
-        actDtr = `Auto-sized to ${finDtr} × ${dtrKva} kVA DTR (${maxHhPerDtr} HH/DTR capacity)`;
-        act11kV = `Auto-sized ${fin11kV.toFixed(3)} km HT spur within cap`;
-        act1Ph = `Auto-sized ${fin1Ph.toFixed(3)} km 1-Ph (UDL cap ${udlCapKm.toFixed(3)} km)`;
-        act3Ph = fin3Ph > 0 ? `Auto-sized ${fin3Ph.toFixed(3)} km 3-Ph backbone` : `0.000 km (1-Ph radial spurs used to stay ≤ Cap)`;
+        finDtr = Math.max(0, parseInt(document.getElementById('propDtr').value) || 0);
+        fin11kV = Math.max(0, parseFloat(document.getElementById('prop11kV').value) || 0);
+        fin1Ph = Math.max(0, parseFloat(document.getElementById('prop1Ph').value) || 0);
+        fin3Ph = Math.max(0, parseFloat(document.getElementById('prop3Ph').value) || 0);
 
-        auditSteps.push(`<strong>HH-Only Auto-Synthesis (${hh} HH, ${dtrKva} kVA DTR):</strong> Target budget = ₹${targetBudgetL.toFixed(2)} Lakh (₹${targetCapRs.toLocaleString('en-IN')}/HH), leaving ₹${netInfraBudgetL.toFixed(2)} Lakh after ₹${(svcKmTotal*rSvc).toFixed(2)} Lakh service cable.`);
-        auditSteps.push(`<strong>Optimal Equipment Sizing:</strong> Allocated ${finDtr} × ${dtrKva} kVA DTR, ${fin11kV.toFixed(3)} km 11 kV HT line, ${fin1Ph.toFixed(3)} km LT 1-Phase, and ${fin3Ph.toFixed(3)} km LT 3-Phase strictly within the ₹${targetCapRs.toLocaleString('en-IN')}/HH ceiling.`);
+        actDtr = hhOnlyCustomEdited ? `Custom set to ${finDtr} × ${dtrKva} kVA DTR` : `Auto-sized to ${finDtr} × ${dtrKva} kVA DTR (${maxHhPerDtr} HH/DTR capacity)`;
+        act11kV = hhOnlyCustomEdited ? `Custom set to ${fin11kV.toFixed(3)} km HT` : `Auto-sized ${fin11kV.toFixed(3)} km HT spur within cap`;
+        act1Ph = hhOnlyCustomEdited ? `Custom set to ${fin1Ph.toFixed(3)} km 1-Ph LT` : `Auto-sized ${fin1Ph.toFixed(3)} km 1-Ph (UDL cap ${udlCapKm.toFixed(3)} km)`;
+        act3Ph = hhOnlyCustomEdited ? `Custom set to ${fin3Ph.toFixed(3)} km 3-Ph LT` : (fin3Ph > 0 ? `Auto-sized ${fin3Ph.toFixed(3)} km 3-Ph backbone` : `0.000 km (1-Ph radial spurs used to stay ≤ Cap)`);
+
+        if (hhOnlyCustomEdited) {
+          auditSteps.push(`<strong>HH-Only Custom Cost View (${hh} HH, ${dtrKva} kVA DTR):</strong> Showing live cost for your manually adjusted quantities (${finDtr} DTR, ${fin11kV.toFixed(3)} km HT, ${fin1Ph.toFixed(3)} km 1-Ph LT, ${fin3Ph.toFixed(3)} km 3-Ph LT) against ₹${targetBudgetL.toFixed(2)} Lakh target budget (₹${targetCapRs.toLocaleString('en-IN')}/HH).`);
+        } else {
+          auditSteps.push(`<strong>HH-Only Auto-Synthesis (${hh} HH, ${dtrKva} kVA DTR):</strong> Target budget = ₹${targetBudgetL.toFixed(2)} Lakh (₹${targetCapRs.toLocaleString('en-IN')}/HH), leaving ₹${netInfraBudgetL.toFixed(2)} Lakh after ₹${(svcKmTotal*rSvc).toFixed(2)} Lakh service cable.`);
+          auditSteps.push(`<strong>Optimal Equipment Sizing:</strong> Allocated ${finDtr} × ${dtrKva} kVA DTR, ${fin11kV.toFixed(3)} km 11 kV HT line, ${fin1Ph.toFixed(3)} km LT 1-Phase, and ${fin3Ph.toFixed(3)} km LT 3-Phase strictly within the ₹${targetCapRs.toLocaleString('en-IN')}/HH ceiling.`);
+        }
       } else {
         initDtr = Math.max(0, parseInt(document.getElementById('propDtr').value) || 0);
         init11kV = Math.max(0, parseFloat(document.getElementById('prop11kV').value) || 0);
@@ -935,7 +957,7 @@
       }
 
       const totalLtRoute = fin1Ph + fin3Ph;
-      document.getElementById('routeSummaryLabel').textContent = planningMode === 'hh_only' ? 'Auto-Recommended LT Route:' : 'Final Recommended LT Route:';
+      document.getElementById('routeSummaryLabel').textContent = planningMode === 'hh_only' ? 'Active LT Route:' : 'Final Recommended LT Route:';
       document.getElementById('optTotalLtDisplay').textContent = `${totalLtRoute.toFixed(3)} km (${fin1Ph.toFixed(3)} 1-Ph + ${fin3Ph.toFixed(3)} 3-Ph)`;
 
       const initCost = calcCost(initDtr, init11kV, init1Ph, init3Ph);
@@ -971,7 +993,7 @@
         banner.innerHTML = `✓ Under Cap Achieved: Final cost is ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH (≤ ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH target).`;
       } else {
         banner.className = "mt-3 text-xs px-2.5 py-1.5 rounded bg-amber-50 text-amber-900 border border-amber-300 font-semibold";
-        banner.innerHTML = `⚠ Minimum Equipment Floor: ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH exceeds ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH because fixed ${dtrKva} kVA DTR + service cable alone exceeds cap for ${hh} HH.`;
+        banner.innerHTML = `⚠ Above Target Cap: ₹${Math.round(finAvgRs).toLocaleString('en-IN')}/HH exceeds ₹${Math.round(targetCapRs).toLocaleString('en-IN')}/HH target by ₹${Math.round(finAvgRs - targetCapRs).toLocaleString('en-IN')}/HH.`;
       }
 
       document.getElementById('thInitQty').textContent = planningMode === 'hh_only' ? 'Standard Benchmark Qty' : 'Proposed Qty';
